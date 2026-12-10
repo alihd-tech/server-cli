@@ -1,6 +1,9 @@
 name: Temporary lockfile refresh
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - work/rebase-crossterm-029-20261210
