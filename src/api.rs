@@ -1,3 +1,5 @@
+//! HTTP transport and session handling for the Server OS control-plane API.
+
 use crate::{
     config::{self, ServerContext},
     credentials::{self, Tokens},
