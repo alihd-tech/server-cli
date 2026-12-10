@@ -44,3 +44,5 @@ jobs:
         run: cargo install cargo-deny --version 0.22.3 --locked
       - name: Audit dependencies
         run: cargo deny check advisories licenses bans sources
+
+# Temporary validation trigger commit.
