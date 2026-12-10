@@ -1,3 +1,5 @@
+//! Native operating-system credential-store adapter for CLI sessions.
+
 use anyhow::{anyhow, Context as _, Result};
 use keyring::Entry;
 use serde::{Deserialize, Serialize};
