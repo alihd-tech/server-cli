@@ -50,23 +50,23 @@ Use PowerShell to download, inspect, and run the installer:
 
 ```powershell
 Invoke-WebRequest https://raw.githubusercontent.com/alihd-tech/serveros-cli/main/install.ps1 -OutFile install.ps1
-Get-Content .\\install.ps1
-.\\install.ps1
+Get-Content .\install.ps1
+.\install.ps1
 ```
 
 Install a pinned version:
 
 ```powershell
-.\\install.ps1 -Version v0.1.0
+.\install.ps1 -Version v0.1.0
 ```
 
 Choose a different destination:
 
 ```powershell
-.\\install.ps1 -InstallDir "$HOME\\bin"
+.\install.ps1 -InstallDir "$HOME\bin"
 ```
 
-The default location is `%LOCALAPPDATA%\\Programs\\ServerOS\\bin`. The installer does not require administrator privileges and does not change the system PATH. Add the installation directory to your user PATH if you want to invoke `serveros` from any terminal.
+The default location is `%LOCALAPPDATA%\Programs\ServerOS\bin`. The installer does not require administrator privileges and does not change the system PATH. Add the installation directory to your user PATH if you want to invoke `serveros` from any terminal.
 
 ## Verify release integrity and provenance
 
@@ -128,6 +128,6 @@ Run `serveros --help` for command reference and `serveros init` to connect to a 
 Remove only the workstation executable:
 
 - Linux/macOS: `rm -f "$HOME/.local/bin/serveros"`
-- Windows: `Remove-Item "$env:LOCALAPPDATA\\Programs\\ServerOS\\bin\\serveros.exe"`
+- Windows: `Remove-Item "$env:LOCALAPPDATA\Programs\ServerOS\bin\serveros.exe"`
 
 The CLI configuration and credentials are stored separately by the operating system. Uninstalling the executable does not remove panel contexts or credentials; remove those separately using the CLI's sign-out/context commands or the operating system's credential manager.
