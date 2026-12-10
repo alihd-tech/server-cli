@@ -41,9 +41,40 @@ The public scope does not include fleet orchestration, AI, governance, Kubernete
 
 ## Install
 
+### Build from source
+
+Install Rust using [rustup](https://rustup.rs/).
+
+On Debian or Ubuntu, install the D-Bus development libraries:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y libdbus-1-dev pkg-config
+```
+
+On Fedora:
+
+```bash
+sudo dnf install dbus-devel pkgconf-pkg-config
+```
+
+Clone and install the CLI:
+
+```bash
+git clone https://github.com/alihd-tech/serveros-cli.git
+cd serveros-cli
+cargo install --path . --locked
+```
+
+The executable is named `serveros`.
+
+On Linux, runtime credential storage requires a working session D-Bus and a Secret Service provider. macOS uses the native Keychain, and Windows uses the native Credential Manager.
+
 ### Install a verified release
 
-The release pipeline publishes versioned binaries for Linux x86_64/ARM64, macOS Intel/Apple silicon, and Windows x86_64. Installers use a user-writable directory and verify the downloaded archive against the release `SHA256SUMS`.
+When a binary is available on [GitHub Releases](https://github.com/alihd-tech/serveros-cli/releases), use the installer below. If no release is listed, use the source build above.
+
+The release pipeline builds binaries for Linux x86_64/ARM64, macOS Intel/Apple silicon, and Windows x86_64. Installers use a user-writable directory and verify the downloaded archive against the release `SHA256SUMS`.
 
 **Linux and macOS**
 
@@ -76,35 +107,6 @@ Pin a release with `.\install.ps1 -Version v0.1.0`. The default location is `%LO
 Neither installer modifies a managed VPS, installs a host service, or changes firewall/network configuration. Add the install directory to your user PATH if it is not already present.
 
 For platform details, manual checksum verification, GitHub artifact-attestation verification, runtime credential requirements, and source builds, see [the installation guide](docs/installation.md).
-
-### Build from source
-
-Install Rust using [rustup](https://rustup.rs/).
-
-On Debian or Ubuntu, install the D-Bus development libraries:
-
-```bash
-sudo apt-get update
-sudo apt-get install -y libdbus-1-dev pkg-config
-```
-
-On Fedora:
-
-```bash
-sudo dnf install dbus-devel pkgconf-pkg-config
-```
-
-Clone and install the CLI:
-
-```bash
-git clone https://github.com/alihd-tech/serveros-cli.git
-cd serveros-cli
-cargo install --path . --locked
-```
-
-The executable is named `serveros`.
-
-On Linux, runtime credential storage requires a working session D-Bus and a Secret Service provider. macOS uses the native Keychain, and Windows uses the native Credential Manager.
 
 ## Quick start
 

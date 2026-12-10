@@ -7,6 +7,10 @@ on:
       - Cargo.lock
       - rust-toolchain.toml
       - "src/**"
+      - "docs/releases/**"
+      - install.sh
+      - install.ps1
+      - tests/install.sh
       - ".github/workflows/release.yml"
   push:
     tags:
@@ -36,14 +40,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libdbus-1-dev pkg-config
 
-      - name: Verify tag matches package version
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Exercise POSIX installer
+        run: sh tests/install.sh
+
+      - name: Verify release notes and tag
         env:
-          RELEASE_TAG: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          expected="${RELEASE_TAG#v}"
+          set -eu
           actual="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
-          test "$expected" = "$actual"
+          test -n "$actual"
+          test -s "docs/releases/v$actual.md"
+          if [ "$REF_TYPE" = tag ]; then
+            test "$REF_NAME" = "v$actual"
+          fi
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -173,7 +184,7 @@ jobs:
         run: |
           set -eu
           cd dist
-          sha256sum * | sort -k 2 > SHA256SUMS
+          sha256sum -- *.tar.gz *.zip | sort -k 2 > SHA256SUMS
           sha256sum --check SHA256SUMS
 
       - name: Attest release artifacts
@@ -187,8 +198,7 @@ jobs:
           RELEASE_TAG: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
         run: |
           set -eu
-          version="${RELEASE_TAG#v}"
-          notes="docs/releases/$version.md"
+          notes="docs/releases/$RELEASE_TAG.md"
           test -f "$notes"
           gh release create "$RELEASE_TAG" dist/* \
             --title "Server OS CLI $RELEASE_TAG" \

@@ -7,8 +7,8 @@
 3. Review open security and dependency alerts.
 4. Update the package version in `Cargo.toml` and regenerate `Cargo.lock` with Cargo.
 5. Run formatting, Clippy, tests, and a release build with `--locked`.
-6. Add `docs/releases/X.Y.Z.md` with user-visible changes, supported platforms, installation instructions, compatibility notes, and known limitations.
-7. Merge the release preparation to `main`.
+6. Add `docs/releases/vX.Y.Z.md` with user-visible changes, supported platforms, installation instructions, compatibility notes, and known limitations.
+7. Merge the release preparation to `main` and run the Release workflow on `main` to validate and build all five targets without publishing.
 
 ## Publish
 
@@ -32,8 +32,10 @@ No long-lived signing key or repository secret is required for build provenance.
 Download the platform archive and `SHA256SUMS` from the same GitHub release, then run:
 
 ```bash
-sha256sum --check SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
 ```
+
+Confirm the archive you downloaded is listed as `OK`. To verify every checksum without `--ignore-missing`, first download all release archives.
 
 To independently verify the GitHub build provenance for an asset, install a recent GitHub CLI and run:
 
