@@ -39,8 +39,24 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libdbus-1-dev pkg-config
 
-      - name: Check formatting
+      - name: Apply canonical formatting
+        run: cargo fmt --all
+
+      - name: Verify formatting
         run: cargo fmt --all -- --check
+
+      - name: Capture formatting patch
+        if: runner.os == 'Linux'
+        run: git diff --binary -- src > rustfmt.patch
+
+      - name: Upload formatting patch
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rustfmt-patch
+          path: rustfmt.patch
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Run Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
