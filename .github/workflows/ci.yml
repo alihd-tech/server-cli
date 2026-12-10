@@ -25,8 +25,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  format:
+    name: Format trusted in-repository pull requests
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'alihd-tech'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check out pull request branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - name: Install Linux D-Bus build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libdbus-1-dev pkg-config
+      - name: Format Rust source
+        run: cargo fmt --all
+      - name: Commit formatting changes
+        id: commit
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if git diff --quiet -- src; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src
+          git commit -m "style: format Rust sources"
+          git push origin "HEAD:$BRANCH"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
   quality:
     name: Quality checks (${{ matrix.os }})
+    needs: format
+    if: always() && needs.format.result != 'failure' && needs.format.outputs.changed != 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -41,6 +76,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Install Linux D-Bus build dependencies
@@ -49,24 +85,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libdbus-1-dev pkg-config
 
-      - name: Apply canonical formatting
-        run: cargo fmt --all
-
-      - name: Verify formatting
+      - name: Check formatting
         run: cargo fmt --all -- --check
-
-      - name: Capture formatting patch
-        if: runner.os == 'Linux'
-        run: git diff --binary -- src > rustfmt.patch
-
-      - name: Upload formatting patch
-        if: runner.os == 'Linux'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: rustfmt-patch
-          path: rustfmt.patch
-          if-no-files-found: error
-          retention-days: 1
 
       - name: Run Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
