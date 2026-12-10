@@ -99,7 +99,7 @@ jobs:
 
       - name: Smoke-test Unix executable
         if: runner.os != 'Windows'
-        run: "target/${{ matrix.target }}/release/serveros" --version
+        run: target/${{ matrix.target }}/release/serveros --version
 
       - name: Smoke-test Windows executable
         if: runner.os == 'Windows'
