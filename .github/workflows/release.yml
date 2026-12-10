@@ -45,6 +45,12 @@ jobs:
       - name: Run tests
         run: cargo test --all-targets --locked
 
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --version 0.22.3 --locked
+
+      - name: Audit dependencies
+        run: cargo deny check advisories licenses bans sources
+
   build:
     name: Build ${{ matrix.target }}
     needs: validate
@@ -54,21 +60,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-24.04
+          - runner: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
-            archive: tar.gz
-          - runner: ubuntu-24.04-arm
+          - runner: ubuntu-22.04-arm
             target: aarch64-unknown-linux-gnu
-            archive: tar.gz
           - runner: macos-15
             target: aarch64-apple-darwin
-            archive: tar.gz
           - runner: macos-15
             target: x86_64-apple-darwin
-            archive: tar.gz
           - runner: windows-2022
             target: x86_64-pc-windows-msvc
-            archive: zip
 
     steps:
       - name: Check out tagged source
