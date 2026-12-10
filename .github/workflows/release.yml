@@ -97,6 +97,17 @@ jobs:
       - name: Build release executable
         run: cargo build --release --locked --target ${{ matrix.target }}
 
+      - name: Smoke-test Unix executable
+        if: runner.os != 'Windows'
+        run: "target/${{ matrix.target }}/release/serveros" --version
+
+      - name: Smoke-test Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "target/${{ matrix.target }}/release/serveros.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Package Unix executable
         if: runner.os != 'Windows'
         env:
