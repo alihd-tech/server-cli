@@ -41,6 +41,42 @@ The public scope does not include fleet orchestration, AI, governance, Kubernete
 
 ## Install
 
+### Install a verified release
+
+The release pipeline publishes versioned binaries for Linux x86_64/ARM64, macOS Intel/Apple silicon, and Windows x86_64. Installers use a user-writable directory and verify the downloaded archive against the release `SHA256SUMS`.
+
+**Linux and macOS**
+
+Download the installer, inspect it, then run it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/alihd-tech/serveros-cli/main/install.sh -o install.sh
+less install.sh
+sh install.sh
+```
+
+Pin an exact release when needed:
+
+```bash
+sh install.sh --version v0.1.0
+```
+
+The default install location is `~/.local/bin/serveros`. The installer does not use sudo or modify shell startup files.
+
+**Windows PowerShell**
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/alihd-tech/serveros-cli/main/install.ps1 -OutFile install.ps1
+Get-Content .\\install.ps1
+.\\install.ps1
+```
+
+Pin a release with ` .\\install.ps1 -Version v0.1.0`. The default location is `%LOCALAPPDATA%\\Programs\\ServerOS\\bin\\serveros.exe`.
+
+Neither installer modifies a managed VPS, installs a host service, or changes firewall/network configuration. Add the install directory to your user PATH if it is not already present.
+
+For platform details, manual checksum verification, GitHub artifact-attestation verification, runtime credential requirements, and source builds, see [the installation guide](docs/installation.md).
+
 ### Build from source
 
 Install Rust using [rustup](https://rustup.rs/).
@@ -68,9 +104,7 @@ cargo install --path . --locked
 
 The executable is named `serveros`.
 
-On Linux, runtime credential storage uses the desktop Secret Service through D-Bus. Unlock an available keyring before signing in. macOS uses the native Keychain, and Windows uses the native Credential Manager.
-
-Prebuilt release binaries are not assumed by this source installation guide. Use the tagged release notes for the exact artifacts and verification instructions published for a given version.
+On Linux, runtime credential storage requires a working session D-Bus and a Secret Service provider. macOS uses the native Keychain, and Windows uses the native Credential Manager.
 
 ## Quick start
 
