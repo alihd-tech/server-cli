@@ -1,3 +1,5 @@
+//! Client-side filtering for local and eligible multi-server inventory.
+
 use serde_json::Value;
 
 /// Pro capabilities require both a Pro-capable compiled runtime and a signed
