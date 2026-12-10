@@ -1,3 +1,5 @@
+//! Workstation entry point for the Server OS CLI.
+
 mod api;
 mod auth;
 mod config;
