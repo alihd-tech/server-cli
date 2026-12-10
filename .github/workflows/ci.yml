@@ -91,6 +91,14 @@ jobs:
           ref: ${{ github.event.pull_request.head.ref || github.sha }}
           persist-credentials: false
 
+      - name: Temporary resolve and print Cargo lockfile
+        if: runner.os == 'Linux'
+        run: |
+          cargo metadata --format-version 1 > /dev/null
+          echo LOCKFILE_BEGIN
+          cat Cargo.lock
+          echo LOCKFILE_END
+
       - name: Install Linux build and script-lint dependencies
         if: runner.os == 'Linux'
         run: |
