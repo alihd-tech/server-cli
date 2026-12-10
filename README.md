@@ -67,11 +67,11 @@ The default install location is `~/.local/bin/serveros`. The installer does not 
 
 ```powershell
 Invoke-WebRequest https://raw.githubusercontent.com/alihd-tech/serveros-cli/main/install.ps1 -OutFile install.ps1
-Get-Content .\\install.ps1
-.\\install.ps1
+Get-Content .\install.ps1
+.\install.ps1
 ```
 
-Pin a release with ` .\\install.ps1 -Version v0.1.0`. The default location is `%LOCALAPPDATA%\\Programs\\ServerOS\\bin\\serveros.exe`.
+Pin a release with `.\install.ps1 -Version v0.1.0`. The default location is `%LOCALAPPDATA%\Programs\ServerOS\bin\serveros.exe`.
 
 Neither installer modifies a managed VPS, installs a host service, or changes firewall/network configuration. Add the install directory to your user PATH if it is not already present.
 
