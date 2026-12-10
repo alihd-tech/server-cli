@@ -18,7 +18,15 @@ if ([string]::IsNullOrWhiteSpace($InstallDir)) {
 }
 
 if ($Version -eq "latest") {
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/releases/latest" -Headers @{ "User-Agent" = "serveros-cli-installer" }
+    try {
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/releases/latest" -Headers @{ "User-Agent" = "serveros-cli-installer" }
+    }
+    catch {
+        if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) {
+            throw "No published binary release found. Build from source: https://github.com/$Repository#build-from-source"
+        }
+        throw
+    }
     $Version = [string]$release.tag_name
 }
 elseif (-not $Version.StartsWith("v")) {
@@ -39,7 +47,15 @@ try {
     $ChecksumsPath = Join-Path $TempDir "SHA256SUMS"
 
     Write-Host "Downloading Server OS CLI $Version for Windows..."
-    Invoke-WebRequest -Uri "$BaseUrl/$Asset" -OutFile $ArchivePath -UseBasicParsing
+    try {
+        Invoke-WebRequest -Uri "$BaseUrl/$Asset" -OutFile $ArchivePath -UseBasicParsing
+    }
+    catch {
+        if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) {
+            throw "Could not download $Asset. Check https://github.com/$Repository/releases/tag/$Version or build from source."
+        }
+        throw
+    }
     Invoke-WebRequest -Uri "$BaseUrl/SHA256SUMS" -OutFile $ChecksumsPath -UseBasicParsing
 
     $ExpectedHashes = @()

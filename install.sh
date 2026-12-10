@@ -89,7 +89,13 @@ if [ "$VERSION" = "latest" ]; then
   command -v curl >/dev/null 2>&1 || fail "curl is required to resolve the latest release"
   latest_url="$(curl --fail --location --silent --show-error --output /dev/null --write-out '%{url_effective}' "https://github.com/$REPOSITORY/releases/latest")" \
     || fail "could not resolve the latest release"
-  VERSION="${latest_url##*/}"
+  case "$latest_url" in
+    "https://github.com/$REPOSITORY/releases/tag/"*) VERSION="${latest_url##*/}" ;;
+    "https://github.com/$REPOSITORY/releases"| "https://github.com/$REPOSITORY/releases/")
+      fail "no published binary release found; build from source: https://github.com/$REPOSITORY#build-from-source"
+      ;;
+    *) fail "unexpected latest release URL: $latest_url" ;;
+  esac
 fi
 
 case "$VERSION" in
@@ -106,7 +112,7 @@ TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/serveros-cli.XXXXXX")"
 trap 'rm -rf "$TEMP_DIR"' 0 HUP INT TERM
 
 printf 'Downloading Server OS CLI %s for %s...\n' "$VERSION" "$TARGET"
-download "$BASE_URL/$ASSET" "$TEMP_DIR/$ASSET" || fail "could not download $ASSET"
+download "$BASE_URL/$ASSET" "$TEMP_DIR/$ASSET" || fail "could not download $ASSET; check https://github.com/$REPOSITORY/releases/tag/$VERSION or build from source"
 download "$BASE_URL/SHA256SUMS" "$TEMP_DIR/SHA256SUMS" || fail "could not download SHA256SUMS"
 
 EXPECTED="$(awk -v file="$ASSET" '$2 == file { print $1 }' "$TEMP_DIR/SHA256SUMS")"
