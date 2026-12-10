@@ -22,7 +22,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Resolve Cargo dependencies
-        run: cargo metadata --format-version 1 > /dev/null
+        shell: pwsh
+        run: cargo metadata --format-version 1 | Out-Null
       - name: Emit resolved lockfile
         if: runner.os == 'Linux'
         run: |
