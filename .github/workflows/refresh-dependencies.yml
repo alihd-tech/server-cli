@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   refresh:
-    if: github.actor == 'alihd-tech' && github.event.head_commit.message != 'fix: refresh vulnerable and yanked dependencies'
+    if: github.actor == 'alihd-tech' && github.event.head_commit.message != 'dependency-refresh-done'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -50,5 +50,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Cargo.lock
-          git commit -m "fix: refresh vulnerable and yanked dependencies"
+          git commit -m "dependency-refresh-done"
           git push origin HEAD:dependency-refresh
