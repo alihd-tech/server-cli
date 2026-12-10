@@ -1,6 +1,13 @@
 name: Release
 
 on:
+  pull_request:
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - "src/**"
+      - ".github/workflows/release.yml"
   push:
     tags:
       - "v*"
@@ -29,8 +36,9 @@ jobs:
           sudo apt-get install --yes libdbus-1-dev pkg-config
 
       - name: Verify tag matches package version
+        if: startsWith(github.ref, 'refs/tags/')
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
         run: |
           expected="${RELEASE_TAG#v}"
           actual="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
@@ -93,7 +101,7 @@ jobs:
         if: runner.os != 'Windows'
         env:
           TARGET: ${{ matrix.target }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
         run: |
           set -eu
           stage="$(mktemp -d)"
@@ -108,7 +116,7 @@ jobs:
         shell: pwsh
         env:
           TARGET: ${{ matrix.target }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
         run: |
           $stage = Join-Path $env:RUNNER_TEMP "serveros-package"
           New-Item -ItemType Directory -Path $stage -Force | Out-Null
@@ -126,6 +134,7 @@ jobs:
           retention-days: 2
 
   publish:
+    if: startsWith(github.ref, 'refs/tags/')
     name: Publish GitHub release
     needs: build
     runs-on: ubuntu-24.04
@@ -163,7 +172,7 @@ jobs:
       - name: Publish release and assets
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
         run: |
           set -eu
           version="${RELEASE_TAG#v}"
