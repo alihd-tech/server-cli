@@ -103,7 +103,7 @@ printf '%s\n' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$
 ASSET="serveros-$VERSION-$TARGET.tar.gz"
 BASE_URL="https://github.com/$REPOSITORY/releases/download/$VERSION"
 TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/serveros-cli.XXXXXX")"
-trap 'rm -rf "$TEMP_DIR"' EXIT HUP INT TERM
+trap 'rm -rf "$TEMP_DIR"' 0 HUP INT TERM
 
 printf 'Downloading Server OS CLI %s for %s...\n' "$VERSION" "$TARGET"
 download "$BASE_URL/$ASSET" "$TEMP_DIR/$ASSET" || fail "could not download $ASSET"
@@ -133,7 +133,6 @@ tar -xzf "$TEMP_DIR/$ASSET" -C "$TEMP_DIR" serveros \
 [ -f "$TEMP_DIR/serveros" ] || fail "release archive does not contain serveros"
 
 mkdir -p "$INSTALL_DIR"
-chmod 0755 "$INSTALL_DIR"
 cp "$TEMP_DIR/serveros" "$INSTALL_DIR/.serveros.$$"
 chmod 0755 "$INSTALL_DIR/.serveros.$$"
 mv -f "$INSTALL_DIR/.serveros.$$" "$INSTALL_DIR/serveros"
