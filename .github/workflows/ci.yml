@@ -7,6 +7,13 @@ on:
       - Cargo.lock
       - rust-toolchain.toml
       - "src/**"
+      - install.sh
+      - install.ps1
+      - deny.toml
+      - README.md
+      - RELEASING.md
+      - "docs/**"
+      - ".github/workflows/**"
   push:
     branches:
       - main
@@ -15,6 +22,13 @@ on:
       - Cargo.lock
       - rust-toolchain.toml
       - "src/**"
+      - install.sh
+      - install.ps1
+      - deny.toml
+      - README.md
+      - RELEASING.md
+      - "docs/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -77,11 +91,35 @@ jobs:
           ref: ${{ github.event.pull_request.head.ref || github.sha }}
           persist-credentials: false
 
-      - name: Install Linux D-Bus build dependencies
+      - name: Install Linux build and script-lint dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libdbus-1-dev pkg-config
+          sudo apt-get install --yes libdbus-1-dev pkg-config shellcheck
+
+      - name: Validate POSIX installer syntax
+        shell: bash
+        run: sh -n install.sh
+
+      - name: Lint POSIX installer
+        if: runner.os == 'Linux'
+        run: shellcheck --shell=sh install.sh
+
+      - name: Validate PowerShell installer syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD "install.ps1"),
+            [ref]$tokens,
+            [ref]$parseErrors
+          ) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -94,3 +132,21 @@ jobs:
 
       - name: Build release binary
         run: cargo build --release --locked
+
+  dependency-audit:
+    name: Dependency advisories, licenses and sources
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --version 0.22.3 --locked
+
+      - name: Audit dependency advisories, licenses, bans and sources
+        run: cargo deny check advisories licenses bans sources
