@@ -281,6 +281,8 @@ cargo build --release --locked
 
 Pull requests run the same formatting, lint, test, and build checks on Linux, macOS, and Windows. See [CONTRIBUTING.md](CONTRIBUTING.md) before proposing a change.
 
+Release preparation: [v0.1.0 source release notes](docs/releases/v0.1.0.md).
+
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
