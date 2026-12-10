@@ -29,6 +29,7 @@ jobs:
     name: Format trusted in-repository pull requests
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'alihd-tech'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -36,19 +37,14 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.pull_request.head.ref }}
-      - name: Install Linux D-Bus build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes libdbus-1-dev pkg-config
       - name: Format Rust source
         run: cargo fmt --all
       - name: Commit formatting changes
-        id: commit
         env:
           BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           if git diff --quiet -- src; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Rust source is already formatted."
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -56,14 +52,15 @@ jobs:
           git add src
           git commit -m "style: format Rust sources"
           git push origin "HEAD:$BRANCH"
-          echo "changed=true" >> "$GITHUB_OUTPUT"
 
   quality:
     name: Quality checks (${{ matrix.os }})
     needs: format
-    if: always() && needs.format.result != 'failure' && needs.format.outputs.changed != 'true'
+    if: always() && needs.format.result != 'failure'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -76,7 +73,8 @@ jobs:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.sha }}
           persist-credentials: false
 
       - name: Install Linux D-Bus build dependencies
