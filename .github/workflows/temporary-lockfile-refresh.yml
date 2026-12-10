@@ -1,0 +1,21 @@
+name: Temporary lockfile refresh
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Resolve Cargo dependencies and refresh lockfile
+        run: cargo metadata --format-version 1 > /dev/null
+      - name: Emit resolved lockfile
+        run: |
+          echo LOCKFILE_BEGIN
+          cat Cargo.lock
+          echo LOCKFILE_END
