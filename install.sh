@@ -110,9 +110,8 @@ download "$BASE_URL/$ASSET" "$TEMP_DIR/$ASSET" || fail "could not download $ASSE
 download "$BASE_URL/SHA256SUMS" "$TEMP_DIR/SHA256SUMS" || fail "could not download SHA256SUMS"
 
 EXPECTED="$(awk -v file="$ASSET" '$2 == file { print $1 }' "$TEMP_DIR/SHA256SUMS")"
-set -- $EXPECTED
-[ "$#" -eq 1 ] || fail "release checksum entry is missing or ambiguous for $ASSET"
-EXPECTED="$1"
+EXPECTED_COUNT="$(printf '%s\n' "$EXPECTED" | awk 'NF { count++ } END { print count + 0 }')"
+[ "$EXPECTED_COUNT" -eq 1 ] || fail "release checksum entry is missing or ambiguous for $ASSET"
 [ "${#EXPECTED}" -eq 64 ] || fail "invalid SHA-256 entry for $ASSET"
 case "$EXPECTED" in
   *[!0-9a-fA-F]*) fail "invalid SHA-256 entry for $ASSET" ;;
