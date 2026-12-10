@@ -2,8 +2,7 @@ use crate::{
     api::ApiClient,
     auth,
     config::{self, Config, ServerContext},
-    credentials,
-    fleet,
+    credentials, fleet,
 };
 use anyhow::{Context as _, Result};
 use dialoguer::Input;
@@ -33,7 +32,9 @@ pub async fn run(
         .as_ref()
         .map(|context| context.url.clone())
         .or_else(|| {
-            config.current_context.as_ref()
+            config
+                .current_context
+                .as_ref()
                 .and_then(|name| config.contexts.get(name))
                 .map(|context| context.url.clone())
         });
@@ -108,17 +109,28 @@ pub async fn run(
 
     println!();
     println!("Server OS CLI is ready.");
-    let email = user.get("email").and_then(Value::as_str).unwrap_or("signed-in account");
+    let email = user
+        .get("email")
+        .and_then(Value::as_str)
+        .unwrap_or("signed-in account");
     println!("Account: {email}");
     println!("Panel:   {panel_url}");
     if let Some(server) = selected {
-        println!("Default VPS: {} ({})", text(server.get("name")), text(server.get("id")));
+        println!(
+            "Default VPS: {} ({})",
+            text(server.get("name")),
+            text(server.get("id"))
+        );
     } else if !discovery_succeeded || servers.is_empty() {
         println!("Default VPS: not discovered");
-        println!("Check the panel's server inventory and run serveros init again after enrollment.");
+        println!(
+            "Check the panel's server inventory and run serveros init again after enrollment."
+        );
     } else {
         println!("Default VPS: not selected");
-        println!("Several VPS instances are available. Choose one with serveros servers use <name>.");
+        println!(
+            "Several VPS instances are available. Choose one with serveros servers use <name>."
+        );
     }
     let plan = license
         .as_ref()
@@ -129,7 +141,9 @@ pub async fn run(
     if multi_server {
         println!("Fleet management: available, optional. This CLI will keep using the default VPS unless you explicitly select another.");
     } else {
-        println!("Mode: single VPS. The local VPS is selected automatically; no fleet setup is needed.");
+        println!(
+            "Mode: single VPS. The local VPS is selected automatically; no fleet setup is needed."
+        );
     }
     println!();
     println!("Try serveros status to inspect your VPS.");
@@ -139,13 +153,17 @@ pub async fn run(
 
 fn choose_default_server(servers: &[Value], existing_id: Option<&str>) -> Option<Value> {
     if let Some(existing_id) = existing_id {
-        if let Some(server) = servers.iter()
+        if let Some(server) = servers
+            .iter()
             .find(|server| server.get("id").and_then(Value::as_str) == Some(existing_id))
         {
             return Some(server.clone());
         }
     }
-    servers.iter().find(|server| fleet::is_local_server(server)).cloned()
+    servers
+        .iter()
+        .find(|server| fleet::is_local_server(server))
+        .cloned()
         .or_else(|| (servers.len() == 1).then(|| servers[0].clone()))
 }
 
@@ -164,7 +182,10 @@ mod tests {
             json!({ "id": "remote", "name": "Remote", "is_local": false }),
             json!({ "id": "local", "name": "Local", "is_local": true }),
         ];
-        assert_eq!(choose_default_server(&servers, None).unwrap()["id"], "local");
+        assert_eq!(
+            choose_default_server(&servers, None).unwrap()["id"],
+            "local"
+        );
     }
 
     #[test]
@@ -173,7 +194,10 @@ mod tests {
             json!({ "id": "local", "name": "Local", "is_local": true }),
             json!({ "id": "remote", "name": "Remote", "is_local": false }),
         ];
-        assert_eq!(choose_default_server(&servers, Some("remote")).unwrap()["id"], "remote");
+        assert_eq!(
+            choose_default_server(&servers, Some("remote")).unwrap()["id"],
+            "remote"
+        );
     }
 
     #[test]

@@ -238,11 +238,13 @@ pub(crate) enum LogCommands {
     },
 }
 
-
 #[derive(Subcommand)]
 pub(crate) enum FileCommands {
     /// List a remote directory.
-    List { #[arg(default_value = ".")] path: String },
+    List {
+        #[arg(default_value = ".")]
+        path: String,
+    },
     /// Upload one local file to a remote directory.
     Upload {
         local: PathBuf,
@@ -310,7 +312,10 @@ pub(crate) enum DatabaseCommands {
         database: String,
     },
     /// List MongoDB collections.
-    Collections { #[arg(long)] database: String },
+    Collections {
+        #[arg(long)]
+        database: String,
+    },
     /// List Redis keys matching a pattern.
     Keys {
         #[arg(long, default_value = "*")]
@@ -332,11 +337,17 @@ pub(crate) enum DatabaseCommands {
         charset: Option<String>,
     },
     /// Drop a MySQL database after typed confirmation and dependency checks.
-    DropDatabase { engine: database_services::Engine, name: String },
+    DropDatabase {
+        engine: database_services::Engine,
+        name: String,
+    },
     /// Create a PostgreSQL schema.
     CreateSchema { database: String, schema: String },
     /// Create a MongoDB collection.
-    CreateCollection { database: String, collection: String },
+    CreateCollection {
+        database: String,
+        collection: String,
+    },
     /// Set a Redis key with an optional TTL.
     SetKey {
         key: String,
@@ -387,12 +398,19 @@ mod tests {
     #[test]
     fn default_help_exposes_the_daily_command_set_only() {
         let help = Cli::command().render_help().to_string();
-        for command in ["init", "status", "doctor", "apps", "services", "files", "logs", "jobs"] {
-            assert!(help.contains(command), "default help should include {command}");
+        for command in [
+            "init", "status", "doctor", "apps", "services", "files", "logs", "jobs",
+        ] {
+            assert!(
+                help.contains(command),
+                "default help should include {command}"
+            );
         }
         for advanced in ["servers", "auth", "diagnostics", "terminal", "database"] {
             assert!(
-                !help.lines().any(|line| line.split_whitespace().next() == Some(advanced)),
+                !help
+                    .lines()
+                    .any(|line| line.split_whitespace().next() == Some(advanced)),
                 "default help should hide the {advanced} command group"
             );
         }

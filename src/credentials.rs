@@ -47,6 +47,8 @@ pub fn delete(context_name: &str, panel_url: &str) -> Result<()> {
     let credential = entry(context_name, panel_url)?;
     match credential.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(error) => Err(anyhow!("Could not remove credentials from the operating system keyring: {error}")),
+        Err(error) => Err(anyhow!(
+            "Could not remove credentials from the operating system keyring: {error}"
+        )),
     }
 }

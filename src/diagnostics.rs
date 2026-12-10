@@ -8,11 +8,13 @@ pub async fn disk(
     refresh: bool,
     offset: u32,
 ) -> Result<Value> {
-    client.get(&format!(
-        "/servers/{}/host/disk?refresh={}&offset={offset}",
-        encode_segment(server_id),
-        if refresh { "1" } else { "0" }
-    )).await
+    client
+        .get(&format!(
+            "/servers/{}/host/disk?refresh={}&offset={offset}",
+            encode_segment(server_id),
+            if refresh { "1" } else { "0" }
+        ))
+        .await
 }
 
 pub async fn browse(
@@ -26,16 +28,20 @@ pub async fn browse(
         bail!("Disk browse requires a valid host path without control characters.");
     }
     let path = percent_encoding::utf8_percent_encode(path, percent_encoding::NON_ALPHANUMERIC);
-    client.get(&format!(
-        "/servers/{}/host/disk/browse?path={path}&refresh={}&offset={offset}",
-        encode_segment(server_id),
-        if refresh { "1" } else { "0" }
-    )).await
+    client
+        .get(&format!(
+            "/servers/{}/host/disk/browse?path={path}&refresh={}&offset={offset}",
+            encode_segment(server_id),
+            if refresh { "1" } else { "0" }
+        ))
+        .await
 }
 
 pub async fn disk_metrics(client: &mut ApiClient, server_id: &str) -> Result<Value> {
-    client.get(&format!(
-        "/servers/{}/host/disk/metrics",
-        encode_segment(server_id)
-    )).await
+    client
+        .get(&format!(
+            "/servers/{}/host/disk/metrics",
+            encode_segment(server_id)
+        ))
+        .await
 }

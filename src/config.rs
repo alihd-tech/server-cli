@@ -23,9 +23,9 @@ pub struct ServerContext {
     pub default_server_id: Option<String>,
 }
 
-
 pub fn config_path() -> Result<PathBuf> {
-    let root = dirs::config_dir().context("Could not determine the operating system config directory")?;
+    let root =
+        dirs::config_dir().context("Could not determine the operating system config directory")?;
     Ok(root.join("serveros").join("config.toml"))
 }
 
@@ -34,14 +34,16 @@ pub fn load() -> Result<Config> {
     if !path.exists() {
         return Ok(Config::default());
     }
-    let source = fs::read_to_string(&path)
-        .with_context(|| format!("Could not read {}", path.display()))?;
+    let source =
+        fs::read_to_string(&path).with_context(|| format!("Could not read {}", path.display()))?;
     toml::from_str(&source).with_context(|| format!("Invalid configuration in {}", path.display()))
 }
 
 pub fn save(config: &Config) -> Result<()> {
     let path = config_path()?;
-    let directory = path.parent().context("Config path has no parent directory")?;
+    let directory = path
+        .parent()
+        .context("Config path has no parent directory")?;
     fs::create_dir_all(directory)
         .with_context(|| format!("Could not create {}", directory.display()))?;
 
@@ -62,7 +64,8 @@ pub fn save(config: &Config) -> Result<()> {
         options.mode(0o600);
     }
 
-    let mut file = options.open(&temporary)
+    let mut file = options
+        .open(&temporary)
         .with_context(|| format!("Could not create {}", temporary.display()))?;
     file.write_all(serialized.as_bytes())?;
     file.sync_all()?;
@@ -107,16 +110,23 @@ pub fn validate_context_name(name: &str) -> Result<()> {
 /// Credentials and arbitrary URL paths are rejected so tokens cannot be sent
 /// to a surprising endpoint.
 pub fn normalize_base_url(input: &str) -> Result<String> {
-    let mut url = Url::parse(input.trim()).context("Enter a valid panel URL, including https://")?;
+    let mut url =
+        Url::parse(input.trim()).context("Enter a valid panel URL, including https://")?;
 
-    if !url.username().is_empty() || url.password().is_some() || url.query().is_some() || url.fragment().is_some() {
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
         bail!("Panel URLs cannot contain credentials, query parameters or fragments.");
     }
 
     let host = url.host_str().unwrap_or_default();
     let normalized_host = host.trim_start_matches('[').trim_end_matches(']');
     let loopback = normalized_host.eq_ignore_ascii_case("localhost")
-        || normalized_host.parse::<IpAddr>().is_ok_and(|address| address.is_loopback());
+        || normalized_host
+            .parse::<IpAddr>()
+            .is_ok_and(|address| address.is_loopback());
     if url.scheme() != "https" && !(url.scheme() == "http" && loopback) {
         bail!("HTTPS is required for remote panels. Plain HTTP is allowed only for localhost or a loopback address.");
     }
@@ -136,13 +146,22 @@ mod tests {
 
     #[test]
     fn normalizes_panel_origin_and_api_prefix() {
-        assert_eq!(normalize_base_url("https://panel.example.com/").unwrap(), "https://panel.example.com");
-        assert_eq!(normalize_base_url("https://panel.example.com/api/v1").unwrap(), "https://panel.example.com");
+        assert_eq!(
+            normalize_base_url("https://panel.example.com/").unwrap(),
+            "https://panel.example.com"
+        );
+        assert_eq!(
+            normalize_base_url("https://panel.example.com/api/v1").unwrap(),
+            "https://panel.example.com"
+        );
     }
 
     #[test]
     fn permits_http_only_for_loopback() {
-        assert_eq!(normalize_base_url("http://127.0.0.1:8080").unwrap(), "http://127.0.0.1:8080");
+        assert_eq!(
+            normalize_base_url("http://127.0.0.1:8080").unwrap(),
+            "http://127.0.0.1:8080"
+        );
         assert!(normalize_base_url("http://panel.example.com").is_err());
     }
 

@@ -8,14 +8,20 @@ pub async fn list(client: &mut ApiClient, server_id: &str) -> Result<(Vec<Value>
     let mut page = 1_u64;
 
     let (all, total) = loop {
-        let response = client.get(&format!(
-            "/servers/{}/applications?limit=100&page={page}",
-            encode_segment(server_id)
-        )).await?;
-        let items = response.get("items").and_then(Value::as_array)
+        let response = client
+            .get(&format!(
+                "/servers/{}/applications?limit=100&page={page}",
+                encode_segment(server_id)
+            ))
+            .await?;
+        let items = response
+            .get("items")
+            .and_then(Value::as_array)
             .context("The Server OS API returned an invalid application inventory")?;
         let count = items.len();
-        let page_total = response.get("total").and_then(Value::as_u64)
+        let page_total = response
+            .get("total")
+            .and_then(Value::as_u64)
             .unwrap_or(count as u64);
         all.extend(items.iter().cloned());
 
@@ -32,42 +38,51 @@ pub async fn list(client: &mut ApiClient, server_id: &str) -> Result<(Vec<Value>
 }
 
 pub fn find(items: &[Value], selector: &str) -> Option<Value> {
-    items.iter().find(|application| {
-        value_string(application, "id") == selector
-            || value_string(application, "name").eq_ignore_ascii_case(selector)
-    }).cloned()
+    items
+        .iter()
+        .find(|application| {
+            value_string(application, "id") == selector
+                || value_string(application, "name").eq_ignore_ascii_case(selector)
+        })
+        .cloned()
 }
 
-pub async fn resolve(
-    client: &mut ApiClient,
-    server_id: &str,
-    selector: &str,
-) -> Result<Value> {
+pub async fn resolve(client: &mut ApiClient, server_id: &str, selector: &str) -> Result<Value> {
     let (items, _) = list(client, server_id).await?;
     find(&items, selector)
         .with_context(|| format!("No application named or identified by '{selector}' exists on the selected server. Run serveros apps list."))
 }
 
 pub async fn show(client: &mut ApiClient, application_id: &str) -> Result<Value> {
-    client.get(&format!("/applications/{}", encode_segment(application_id))).await
+    client
+        .get(&format!("/applications/{}", encode_segment(application_id)))
+        .await
 }
 
 pub async fn logs(client: &mut ApiClient, application_id: &str, lines: u16) -> Result<Value> {
     let lines = lines.clamp(1, 1_000);
-    client.get(&format!(
-        "/applications/{}/logs?lines={lines}",
-        encode_segment(application_id)
-    )).await
+    client
+        .get(&format!(
+            "/applications/{}/logs?lines={lines}",
+            encode_segment(application_id)
+        ))
+        .await
 }
 
 pub async fn action(client: &mut ApiClient, application_id: &str, action: &str) -> Result<Value> {
     if !matches!(action, "start" | "stop" | "restart") {
         bail!("Unsupported application action '{action}'.");
     }
-    client.post(
-        &format!("/applications/{}/{}", encode_segment(application_id), action),
-        json!({}),
-    ).await
+    client
+        .post(
+            &format!(
+                "/applications/{}/{}",
+                encode_segment(application_id),
+                action
+            ),
+            json!({}),
+        )
+        .await
 }
 
 pub async fn deploy(
@@ -93,10 +108,12 @@ pub async fn deploy(
         });
     }
 
-    client.post(
-        &format!("/applications/{}/deploy", encode_segment(application_id)),
-        body,
-    ).await
+    client
+        .post(
+            &format!("/applications/{}/deploy", encode_segment(application_id)),
+            body,
+        )
+        .await
 }
 
 pub fn valid_deployment_version(version: &str) -> bool {
@@ -115,7 +132,14 @@ pub fn print_table(items: &[Value], total: u64) {
     }
 
     let mut table = Table::new();
-    table.set_header(vec!["APPLICATION", "ID", "RUNTIME", "STATUS", "HEALTH", "PORT"]);
+    table.set_header(vec![
+        "APPLICATION",
+        "ID",
+        "RUNTIME",
+        "STATUS",
+        "HEALTH",
+        "PORT",
+    ]);
     for application in items {
         let runtime = match value_string(application, "framework") {
             value if value != "—" => value,
@@ -154,11 +178,15 @@ pub fn print_details(application: &Value) {
     ] {
         println!("{label:<18} {}", value_string(application, key));
     }
-    if let Some(routes) = application.get("configured_routes").and_then(Value::as_array) {
+    if let Some(routes) = application
+        .get("configured_routes")
+        .and_then(Value::as_array)
+    {
         if !routes.is_empty() {
             println!("Routes");
             for route in routes {
-                println!("  {}{}  [{}]",
+                println!(
+                    "  {}{}  [{}]",
                     value_string(route, "hostname"),
                     value_string(route, "path_prefix"),
                     value_string(route, "status")
@@ -166,7 +194,10 @@ pub fn print_details(application: &Value) {
             }
         }
     }
-    if let Some(deployment) = application.get("latest_deployment").filter(|value| !value.is_null()) {
+    if let Some(deployment) = application
+        .get("latest_deployment")
+        .filter(|value| !value.is_null())
+    {
         println!("Latest deployment");
         println!("  Version: {}", value_string(deployment, "version"));
         println!("  Status:  {}", value_string(deployment, "status"));
@@ -188,11 +219,15 @@ pub fn print_logs(payload: &Value) {
     }
     if !stdout.is_empty() {
         print!("{stdout}");
-        if !stdout.ends_with('\n') { println!(); }
+        if !stdout.ends_with('\n') {
+            println!();
+        }
     }
     if !stderr.is_empty() {
         eprintln!("{stderr}");
-        if !stderr.ends_with('\n') { eprintln!(); }
+        if !stderr.ends_with('\n') {
+            eprintln!();
+        }
     }
 }
 

@@ -4,19 +4,23 @@ use comfy_table::Table;
 use serde_json::{json, Value};
 
 pub async fn list(client: &mut ApiClient, server_id: &str) -> Result<Vec<Value>> {
-    let response = client.get(&format!(
-        "/servers/{}/services",
-        encode_segment(server_id)
-    )).await?;
-    response.as_array().cloned()
+    let response = client
+        .get(&format!("/servers/{}/services", encode_segment(server_id)))
+        .await?;
+    response
+        .as_array()
+        .cloned()
         .context("The Server OS API returned an invalid system service inventory")
 }
 
 pub fn find(items: &[Value], selector: &str) -> Option<Value> {
-    items.iter().find(|service| {
-        value_string(service, "unit") == selector
-            || value_string(service, "description").eq_ignore_ascii_case(selector)
-    }).cloned()
+    items
+        .iter()
+        .find(|service| {
+            value_string(service, "unit") == selector
+                || value_string(service, "description").eq_ignore_ascii_case(selector)
+        })
+        .cloned()
 }
 
 pub async fn action(
@@ -28,23 +32,27 @@ pub async fn action(
     if !matches!(action, "start" | "stop" | "restart" | "reload") {
         bail!("Unsupported system service action '{action}'.");
     }
-    client.post(
-        &format!(
-            "/servers/{}/services/{}/{}",
-            encode_segment(server_id),
-            encode_segment(unit),
-            action
-        ),
-        json!({}),
-    ).await
+    client
+        .post(
+            &format!(
+                "/servers/{}/services/{}/{}",
+                encode_segment(server_id),
+                encode_segment(unit),
+                action
+            ),
+            json!({}),
+        )
+        .await
 }
 
 pub async fn logs(client: &mut ApiClient, server_id: &str, unit: &str) -> Result<Value> {
-    client.get(&format!(
-        "/servers/{}/services/{}/logs",
-        encode_segment(server_id),
-        encode_segment(unit)
-    )).await
+    client
+        .get(&format!(
+            "/servers/{}/services/{}/logs",
+            encode_segment(server_id),
+            encode_segment(unit)
+        ))
+        .await
 }
 
 pub fn print_table(items: &[Value]) {
@@ -82,12 +90,19 @@ pub fn print_details(service: &Value) {
 pub fn print_logs(payload: &Value) {
     if let Some(output) = payload.as_str() {
         print!("{output}");
-        if !output.ends_with('\n') { println!(); }
+        if !output.ends_with('\n') {
+            println!();
+        }
     } else if let Some(output) = payload.get("output").and_then(Value::as_str) {
         print!("{output}");
-        if !output.ends_with('\n') { println!(); }
+        if !output.ends_with('\n') {
+            println!();
+        }
     } else {
-        println!("{}", serde_json::to_string_pretty(payload).unwrap_or_else(|_| "{}".into()));
+        println!(
+            "{}",
+            serde_json::to_string_pretty(payload).unwrap_or_else(|_| "{}".into())
+        );
     }
 }
 

@@ -26,7 +26,8 @@ impl LogLevel {
 }
 
 pub fn parse_source(value: &str) -> Result<Value> {
-    let (kind, name) = value.split_once(':')
+    let (kind, name) = value
+        .split_once(':')
         .context("Log sources must use the form container:<name> or journal:<unit>.")?;
     let kind = kind.trim();
     let name = name.trim();
@@ -43,7 +44,9 @@ pub fn parse_source(value: &str) -> Result<Value> {
 
 pub async fn sources(client: &mut ApiClient) -> Result<Vec<Value>> {
     let response = client.get("/logs/sources").await?;
-    response.as_array().cloned()
+    response
+        .as_array()
+        .cloned()
         .context("The Server OS API returned an invalid log source inventory")
 }
 
@@ -58,18 +61,34 @@ pub struct QueryOptions<'a> {
 }
 
 pub async fn query(client: &mut ApiClient, options: QueryOptions<'_>) -> Result<Value> {
-    let QueryOptions { requested_sources, filter, level, regex, line_cap, since, until } = options;
+    let QueryOptions {
+        requested_sources,
+        filter,
+        level,
+        regex,
+        line_cap,
+        since,
+        until,
+    } = options;
     let sources = if requested_sources.is_empty() {
         let available = sources(client).await?;
         if available.len() > 10 {
             bail!("This host exposes {} log sources. Select up to 10 with repeated --source container:<name> or --source journal:<unit>.", available.len());
         }
-        available.iter().map(|source| json!({
-            "kind": value_string(source, "kind"),
-            "name": value_string(source, "name")
-        })).collect::<Vec<_>>()
+        available
+            .iter()
+            .map(|source| {
+                json!({
+                    "kind": value_string(source, "kind"),
+                    "name": value_string(source, "name")
+                })
+            })
+            .collect::<Vec<_>>()
     } else {
-        requested_sources.iter().map(|source| parse_source(source)).collect::<Result<Vec<_>>>()?
+        requested_sources
+            .iter()
+            .map(|source| parse_source(source))
+            .collect::<Result<Vec<_>>>()?
     };
 
     if sources.is_empty() {
@@ -151,7 +170,11 @@ pub fn print_query(result: &Value) {
         "{} matching line(s), {} returned{}",
         value_string(result, "matched"),
         value_string(result, "returned"),
-        if result.get("truncated").and_then(Value::as_bool) == Some(true) { " (truncated)" } else { "" }
+        if result.get("truncated").and_then(Value::as_bool) == Some(true) {
+            " (truncated)"
+        } else {
+            ""
+        }
     );
 }
 
@@ -169,22 +192,42 @@ mod tests {
 
     #[test]
     fn accepts_container_and_journal_sources() {
-        assert_eq!(parse_source("container:api").unwrap(), json!({"kind":"container","name":"api"}));
-        assert_eq!(parse_source("journal:sshd.service").unwrap(), json!({"kind":"journal","name":"sshd.service"}));
-        assert_eq!(parse_source("container:registry:5000").unwrap()["name"], "registry:5000");
+        assert_eq!(
+            parse_source("container:api").unwrap(),
+            json!({"kind":"container","name":"api"})
+        );
+        assert_eq!(
+            parse_source("journal:sshd.service").unwrap(),
+            json!({"kind":"journal","name":"sshd.service"})
+        );
+        assert_eq!(
+            parse_source("container:registry:5000").unwrap()["name"],
+            "registry:5000"
+        );
     }
 
     #[test]
     fn log_query_omits_absent_optional_strings() {
         let sources = vec![parse_source("container:api").unwrap()];
         let body = query_body(sources.clone(), None, LogLevel::All, false, 200, None, None);
-        assert_eq!(body, json!({
-            "sources": sources, "regex": false, "level": "all", "line_cap": 200
-        }));
+        assert_eq!(
+            body,
+            json!({
+                "sources": sources, "regex": false, "level": "all", "line_cap": 200
+            })
+        );
 
         let since = "2026-11-25T00:00:00Z";
         let until = "2026-11-25T01:00:00Z";
-        let body = query_body(sources, Some("error"), LogLevel::Error, true, 300, Some(since), Some(until));
+        let body = query_body(
+            sources,
+            Some("error"),
+            LogLevel::Error,
+            true,
+            300,
+            Some(since),
+            Some(until),
+        );
         assert_eq!(body["filter"], "error");
         assert_eq!(body["since"], since);
         assert_eq!(body["until"], until);

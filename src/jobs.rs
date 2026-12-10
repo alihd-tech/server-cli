@@ -10,25 +10,35 @@ const TERMINAL_STATES: [&str; 3] = ["succeeded", "failed", "cancelled"];
 pub async fn list(client: &mut ApiClient, limit: u16) -> Result<Vec<Value>> {
     let limit = limit.clamp(1, 100);
     let response = client.get(&format!("/jobs?limit={limit}")).await?;
-    response.as_array().cloned()
+    response
+        .as_array()
+        .cloned()
         .context("The Server OS API returned an invalid operation list")
 }
 
 pub async fn show(client: &mut ApiClient, job_id: &str) -> Result<Value> {
-    client.get(&format!("/jobs/{}", encode_segment(job_id))).await
+    client
+        .get(&format!("/jobs/{}", encode_segment(job_id)))
+        .await
 }
 
 pub async fn events(client: &mut ApiClient, job_id: &str, after: u64) -> Result<Vec<Value>> {
-    let response = client.get(&format!(
-        "/jobs/{}/events?after={after}",
-        encode_segment(job_id)
-    )).await?;
-    response.as_array().cloned()
+    let response = client
+        .get(&format!(
+            "/jobs/{}/events?after={after}",
+            encode_segment(job_id)
+        ))
+        .await?;
+    response
+        .as_array()
+        .cloned()
         .context("The Server OS API returned an invalid operation event list")
 }
 
 pub async fn cancel(client: &mut ApiClient, job_id: &str) -> Result<Value> {
-    client.delete(&format!("/jobs/{}", encode_segment(job_id))).await
+    client
+        .delete(&format!("/jobs/{}", encode_segment(job_id)))
+        .await
 }
 
 pub async fn watch(
@@ -85,7 +95,9 @@ pub async fn watch(
             }
         }
 
-        let status_changed = previous_status.as_deref().is_some_and(|previous| previous != status);
+        let status_changed = previous_status
+            .as_deref()
+            .is_some_and(|previous| previous != status);
         if previous_status.as_deref() != Some(status.as_str()) && !json_output {
             println!("Operation status: {status}");
         }
@@ -103,7 +115,9 @@ pub async fn watch(
             return Ok(());
         }
 
-        if timeout_seconds > 0 && started.elapsed() >= Duration::from_secs(u64::from(timeout_seconds)) {
+        if timeout_seconds > 0
+            && started.elapsed() >= Duration::from_secs(u64::from(timeout_seconds))
+        {
             if json_output {
                 print_json(&json!({ "job": job, "events": collected, "timedOut": true }));
             } else {
@@ -113,7 +127,11 @@ pub async fn watch(
             bail!("Timed out while waiting for operation {job_id}. The operation may still be running.");
         }
 
-        poll_interval = next_poll_interval(poll_interval, max_interval, received_events || status_changed);
+        poll_interval = next_poll_interval(
+            poll_interval,
+            max_interval,
+            received_events || status_changed,
+        );
         previous_status = Some(status);
         sleep(poll_interval).await;
     }
@@ -222,7 +240,9 @@ mod tests {
                         Err(error) => panic!("Mock API accept failed: {error}"),
                     }
                 };
-                socket.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+                socket
+                    .set_read_timeout(Some(Duration::from_secs(3)))
+                    .unwrap();
                 let mut request = Vec::new();
                 while !request.windows(4).any(|bytes| bytes == b"\r\n\r\n") {
                     let mut buffer = [0_u8; 1024];
@@ -232,7 +252,10 @@ mod tests {
                     assert!(request.len() <= 8192, "HTTP request exceeded fixture limit");
                 }
                 let request = String::from_utf8(request).unwrap();
-                assert_eq!(request.lines().next().unwrap(), format!("GET /api/v1{path} HTTP/1.1"));
+                assert_eq!(
+                    request.lines().next().unwrap(),
+                    format!("GET /api/v1{path} HTTP/1.1")
+                );
                 let body = json!({ "data": data }).to_string();
                 write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body).unwrap();
             }
@@ -245,10 +268,16 @@ mod tests {
         for status in ["failed", "cancelled"] {
             for json_output in [false, true] {
                 let (mut client, worker) = mock_api(vec![
-                    ("/jobs/test%2Djob".into(), json!({ "id": "test-job", "status": status })),
-                    ("/jobs/test%2Djob/events?after=0".into(), json!([
-                        { "id": 1, "message": "Final failure details", "level": "error" }
-                    ])),
+                    (
+                        "/jobs/test%2Djob".into(),
+                        json!({ "id": "test-job", "status": status }),
+                    ),
+                    (
+                        "/jobs/test%2Djob/events?after=0".into(),
+                        json!([
+                            { "id": 1, "message": "Final failure details", "level": "error" }
+                        ]),
+                    ),
                 ]);
                 let result = watch(&mut client, "test-job", 1, 5, json_output).await;
                 worker.join().unwrap();
@@ -259,15 +288,26 @@ mod tests {
 
     #[tokio::test]
     async fn completion_reads_and_drains_events_after_observing_terminal_status() {
-        let full_page = (1..=500).map(|id| json!({ "id": id, "message": "Progress" })).collect::<Vec<_>>();
+        let full_page = (1..=500)
+            .map(|id| json!({ "id": id, "message": "Progress" }))
+            .collect::<Vec<_>>();
         let (mut client, worker) = mock_api(vec![
-            ("/jobs/test%2Djob".into(), json!({ "id": "test-job", "status": "running" })),
+            (
+                "/jobs/test%2Djob".into(),
+                json!({ "id": "test-job", "status": "running" }),
+            ),
             ("/jobs/test%2Djob/events?after=0".into(), json!([])),
             // The operation completes between polls. Its final events must
             // be read after this snapshot, including the partially full tail.
-            ("/jobs/test%2Djob".into(), json!({ "id": "test-job", "status": "succeeded" })),
+            (
+                "/jobs/test%2Djob".into(),
+                json!({ "id": "test-job", "status": "succeeded" }),
+            ),
             ("/jobs/test%2Djob/events?after=0".into(), json!(full_page)),
-            ("/jobs/test%2Djob/events?after=500".into(), json!([{ "id": 501, "message": "Finished" }])),
+            (
+                "/jobs/test%2Djob/events?after=500".into(),
+                json!([{ "id": 501, "message": "Finished" }]),
+            ),
         ]);
         let result = watch(&mut client, "test-job", 1, 5, true).await;
         worker.join().unwrap();

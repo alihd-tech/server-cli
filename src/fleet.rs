@@ -70,19 +70,31 @@ mod tests {
 
     #[test]
     fn community_never_enables_multi_server_even_with_a_large_reported_limit() {
-        assert!(!supports_multi_server(&license("community", json!(10), "pro")));
+        assert!(!supports_multi_server(&license(
+            "community",
+            json!(10),
+            "pro"
+        )));
     }
 
     #[test]
     fn pro_requires_more_than_one_signed_server_seat() {
         assert!(!supports_multi_server(&license("pro", json!(1), "pro")));
         assert!(supports_multi_server(&license("pro", json!(3), "pro")));
-        assert!(supports_multi_server(&license("unrestricted", Value::Null, "pro")));
+        assert!(supports_multi_server(&license(
+            "unrestricted",
+            Value::Null,
+            "pro"
+        )));
     }
 
     #[test]
     fn community_runtime_does_not_expose_pro_or_fleet_features() {
-        assert!(!pro_runtime_available(&license("pro", json!(3), "community")));
+        assert!(!pro_runtime_available(&license(
+            "pro",
+            json!(3),
+            "community"
+        )));
         assert!(!pro_runtime_available(&json!({
             "entitlements": { "plan": "pro", "servers": 3 },
             "runtime": { "source": "mismatch", "bundle": "unknown" }

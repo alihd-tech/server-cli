@@ -1,10 +1,13 @@
 use crate::{api::ApiClient, encode_segment, value_string};
 use anyhow::{bail, Context as _, Result};
 use crossterm::{
-    event::{self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers},
+    cursor::{Hide, Show},
+    event::{
+        self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEvent, KeyEventKind,
+        KeyModifiers,
+    },
     execute,
     terminal::{self, disable_raw_mode, enable_raw_mode},
-    cursor::{Hide, Show},
 };
 use serde_json::{json, Value};
 use std::{
@@ -47,11 +50,18 @@ pub async fn targets(client: &mut ApiClient) -> Result<Vec<Value>> {
     let mut page = 1_u64;
     let limit = 100_u64;
     loop {
-        let result = client.get(&format!("/host/shell/targets?page={page}&limit={limit}")).await?;
-        let page_items = result.get("items").and_then(Value::as_array)
+        let result = client
+            .get(&format!("/host/shell/targets?page={page}&limit={limit}"))
+            .await?;
+        let page_items = result
+            .get("items")
+            .and_then(Value::as_array)
             .context("The Server OS API returned an invalid terminal target inventory")?;
         let count = page_items.len();
-        let total = result.get("total").and_then(Value::as_u64).unwrap_or(count as u64);
+        let total = result
+            .get("total")
+            .and_then(Value::as_u64)
+            .unwrap_or(count as u64);
         items.extend(page_items.iter().cloned());
         if items.len() as u64 >= total || count == 0 {
             break;
@@ -70,7 +80,9 @@ pub fn print_targets(items: &[Value]) {
         return;
     }
     let mut table = comfy_table::Table::new();
-    table.set_header(vec!["SERVER", "HOSTNAME", "ADDRESS", "ONLINE", "TERMINAL", "AGENT"]);
+    table.set_header(vec![
+        "SERVER", "HOSTNAME", "ADDRESS", "ONLINE", "TERMINAL", "AGENT",
+    ]);
     for item in items {
         table.add_row(vec![
             value_string(item, "name"),
@@ -94,23 +106,32 @@ pub async fn connect(client: &mut ApiClient, server_id: &str, server_name: &str)
     }
 
     let (cols, rows) = terminal::size().unwrap_or((100, 30));
-    let session = client.post("/host/shell", json!({
-        "serverId": server_id,
-        "cols": cols,
-        "rows": rows
-    })).await?;
+    let session = client
+        .post(
+            "/host/shell",
+            json!({
+                "serverId": server_id,
+                "cols": cols,
+                "rows": rows
+            }),
+        )
+        .await?;
     let session_id = value_string(&session, "id");
     if session_id == "—" {
         bail!("The Server OS API did not return a terminal session ID.");
     }
     if value_string(&session, "target") != "host" {
-        let _ = client.delete(&format!("/host/shell/{}", encode_segment(&session_id))).await;
+        let _ = client
+            .delete(&format!("/host/shell/{}", encode_segment(&session_id)))
+            .await;
         bail!("The remote agent did not open a host-namespace terminal. The session was closed.");
     }
     let initial_input_sequence = match session.get("lastInputSeq").and_then(Value::as_u64) {
         Some(sequence) => sequence,
         None => {
-            let _ = client.delete(&format!("/host/shell/{}", encode_segment(&session_id))).await;
+            let _ = client
+                .delete(&format!("/host/shell/{}", encode_segment(&session_id)))
+                .await;
             bail!("The remote agent does not acknowledge sequenced terminal input. Upgrade the agent before using this CLI terminal.");
         }
     };
@@ -119,7 +140,9 @@ pub async fn connect(client: &mut ApiClient, server_id: &str, server_name: &str)
     let terminal_guard = match RawTerminal::enter() {
         Ok(guard) => guard,
         Err(error) => {
-            let _ = client.delete(&format!("/host/shell/{}", encode_segment(&session_id))).await;
+            let _ = client
+                .delete(&format!("/host/shell/{}", encode_segment(&session_id)))
+                .await;
             return Err(error);
         }
     };
@@ -144,9 +167,12 @@ pub async fn connect(client: &mut ApiClient, server_id: &str, server_name: &str)
         }
     });
 
-    let stream_result = run_stream(client, &session_id, &mut receiver, initial_input_sequence).await;
+    let stream_result =
+        run_stream(client, &session_id, &mut receiver, initial_input_sequence).await;
     stop_reader(&running, &mut receiver, reader);
-    let close_result = client.delete(&format!("/host/shell/{}", encode_segment(&session_id))).await;
+    let close_result = client
+        .delete(&format!("/host/shell/{}", encode_segment(&session_id)))
+        .await;
     drop(terminal_guard);
 
     if let Err(error) = stream_result {
@@ -312,19 +338,24 @@ async fn flush_pending_input(
     // lost after the agent had already written the bytes to the PTY.
     let mut last_error = None;
     for attempt in 0..3_u32 {
-        match client.post(&format!(
-            "/host/shell/{}/input",
-            encode_segment(session_id)
-        ), json!({ "data": data.clone(), "sequence": expected })).await {
+        match client
+            .post(
+                &format!("/host/shell/{}/input", encode_segment(session_id)),
+                json!({ "data": data.clone(), "sequence": expected }),
+            )
+            .await
+        {
             Ok(acknowledgement) => {
                 match acknowledgement.get("lastInputSeq").and_then(Value::as_u64) {
                     Some(value) if value == expected => return Ok(()),
                     Some(value) if value > expected => {
                         bail!("Terminal input acknowledgement advanced unexpectedly ({value} > {expected}).");
                     }
-                    _ => last_error = Some(anyhow::anyhow!(
+                    _ => {
+                        last_error = Some(anyhow::anyhow!(
                         "The remote agent did not acknowledge terminal input sequence {expected}."
-                    )),
+                    ))
+                    }
                 }
             }
             Err(error) => last_error = Some(error),
@@ -336,7 +367,6 @@ async fn flush_pending_input(
     Err(last_error.unwrap_or_else(|| anyhow::anyhow!("Terminal input could not be delivered.")))
         .context("Could not send terminal input after safe sequenced retries")
 }
-
 
 fn consume_frames(buffer: &mut Vec<u8>, next_sequence: &mut u64) -> Result<bool> {
     while let Some(position) = buffer.windows(2).position(|window| window == b"\n\n") {
@@ -361,14 +391,18 @@ fn consume_frames(buffer: &mut Vec<u8>, next_sequence: &mut u64) -> Result<bool>
         if data.is_empty() {
             continue;
         }
-        let payload: Value = serde_json::from_str(&data)
-            .context("The terminal stream returned an invalid event")?;
+        let payload: Value =
+            serde_json::from_str(&data).context("The terminal stream returned an invalid event")?;
         if let Some(sequence) = payload.get("seq").and_then(Value::as_u64) {
             *next_sequence = (*next_sequence).max(sequence.saturating_add(1));
         }
         if let Some(output) = payload.get("data").and_then(Value::as_str) {
-            io::stdout().write_all(output.as_bytes()).context("Could not render terminal output")?;
-            io::stdout().flush().context("Could not flush terminal output")?;
+            io::stdout()
+                .write_all(output.as_bytes())
+                .context("Could not render terminal output")?;
+            io::stdout()
+                .flush()
+                .context("Could not flush terminal output")?;
         }
     }
     Ok(false)
@@ -457,15 +491,36 @@ mod tests {
 
     #[test]
     fn terminal_key_mapping_preserves_control_and_navigation_keys() {
-        assert_eq!(key_data(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)).as_deref(), Some("\r"));
-        assert_eq!(key_data(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)).as_deref(), Some("\u{3}"));
-        assert_eq!(key_data(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE)).as_deref(), Some("\u{1b}[A"));
+        assert_eq!(
+            key_data(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)).as_deref(),
+            Some("\r")
+        );
+        assert_eq!(
+            key_data(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)).as_deref(),
+            Some("\u{3}")
+        );
+        assert_eq!(
+            key_data(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE)).as_deref(),
+            Some("\u{1b}[A")
+        );
     }
 
     #[test]
     fn function_keys_use_xterm_sequences() {
-        for (number, code) in [(5, 15), (6, 17), (7, 18), (8, 19), (9, 20), (10, 21), (11, 23), (12, 24)] {
-            assert_eq!(key_data(KeyEvent::new(KeyCode::F(number), KeyModifiers::NONE)), Some(format!("\u{1b}[{code}~")));
+        for (number, code) in [
+            (5, 15),
+            (6, 17),
+            (7, 18),
+            (8, 19),
+            (9, 20),
+            (10, 21),
+            (11, 23),
+            (12, 24),
+        ] {
+            assert_eq!(
+                key_data(KeyEvent::new(KeyCode::F(number), KeyModifiers::NONE)),
+                Some(format!("\u{1b}[{code}~"))
+            );
         }
     }
 

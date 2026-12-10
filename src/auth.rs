@@ -1,8 +1,4 @@
-use crate::{
-    api::ApiClient,
-    config::ServerContext,
-    credentials::Tokens,
-};
+use crate::{api::ApiClient, config::ServerContext, credentials::Tokens};
 use anyhow::{bail, Context as _, Result};
 use dialoguer::{Input, Password};
 use serde_json::{json, Value};
@@ -28,27 +24,37 @@ pub async fn login(
     );
 
     let mut client = ApiClient::new(context_name, context)?;
-    let mut response = client.post_public(
-        "/auth/login",
-        json!({ "email": email, "password": password.as_str() }),
-    ).await?;
+    let mut response = client
+        .post_public(
+            "/auth/login",
+            json!({ "email": email, "password": password.as_str() }),
+        )
+        .await?;
 
-    if response.pointer("/data/mfaRequired").and_then(Value::as_bool) == Some(true) {
+    if response
+        .pointer("/data/mfaRequired")
+        .and_then(Value::as_bool)
+        == Some(true)
+    {
         let code = Input::<String>::new()
             .with_prompt("Authenticator verification code")
             .interact_text()
             .context("Could not read the authenticator code")?;
-        response = client.post_public(
-            "/auth/login",
-            json!({
-                "email": email,
-                "password": password.as_str(),
-                "verificationCode": code.trim()
-            }),
-        ).await?;
+        response = client
+            .post_public(
+                "/auth/login",
+                json!({
+                    "email": email,
+                    "password": password.as_str(),
+                    "verificationCode": code.trim()
+                }),
+            )
+            .await?;
     }
 
-    let data = response.get("data").cloned()
+    let data = response
+        .get("data")
+        .cloned()
         .context("The API did not return a login response")?;
     if data.get("mfaRequired").and_then(Value::as_bool) == Some(true) {
         bail!("Multi-factor authentication is still required. Check the verification code and try again.");
@@ -58,7 +64,10 @@ pub async fn login(
         .context("The API returned an invalid login response")?;
     client.set_tokens(tokens)?;
 
-    Ok(data.get("user").cloned().unwrap_or_else(|| json!({ "email": email })))
+    Ok(data
+        .get("user")
+        .cloned()
+        .unwrap_or_else(|| json!({ "email": email })))
 }
 
 pub async fn status(context_name: &str, context: &ServerContext) -> Result<Value> {

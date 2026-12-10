@@ -12,9 +12,10 @@ pub fn validate_remote_path(path: &str) -> Result<()> {
         || path.as_bytes().get(1) == Some(&b':')
         || path.contains('\0')
         || path.chars().any(char::is_control)
-        || path.replace('\\', "/").split('/').any(|part| {
-            part == ".." || part.starts_with(".server-os-archive-")
-        })
+        || path
+            .replace('\\', "/")
+            .split('/')
+            .any(|part| part == ".." || part.starts_with(".server-os-archive-"))
     {
         bail!("Remote paths must be relative to the Server OS file root and cannot contain '..' or control characters.");
     }
@@ -28,7 +29,9 @@ pub fn validate_name(name: &str) -> Result<()> {
         || trimmed == ".."
         || trimmed.len() > 255
         || trimmed.starts_with(".server-os-archive-")
-        || trimmed.chars().any(|character| character.is_control() || matches!(character, '/' | '\\'))
+        || trimmed
+            .chars()
+            .any(|character| character.is_control() || matches!(character, '/' | '\\'))
     {
         bail!("Invalid remote file or folder name.");
     }
@@ -37,11 +40,13 @@ pub fn validate_name(name: &str) -> Result<()> {
 
 pub async fn list(client: &mut ApiClient, server_id: &str, path: &str) -> Result<Value> {
     validate_remote_path(path)?;
-    let response = client.get(&format!(
-        "/servers/{}/host/files?path={}",
-        encode_segment(server_id),
-        encode_query(path)
-    )).await?;
+    let response = client
+        .get(&format!(
+            "/servers/{}/host/files?path={}",
+            encode_segment(server_id),
+            encode_query(path)
+        ))
+        .await?;
     if response.get("items").and_then(Value::as_array).is_none() {
         bail!("The Server OS API returned an invalid remote file listing.");
     }
@@ -55,11 +60,13 @@ pub async fn upload(
     destination: &str,
 ) -> Result<Value> {
     validate_remote_path(destination)?;
-    client.upload_file(
-        &format!("/servers/{}/host/files", encode_segment(server_id)),
-        local_path,
-        destination,
-    ).await
+    client
+        .upload_file(
+            &format!("/servers/{}/host/files", encode_segment(server_id)),
+            local_path,
+            destination,
+        )
+        .await
 }
 
 pub async fn download(
@@ -70,15 +77,17 @@ pub async fn download(
     overwrite: bool,
 ) -> Result<u64> {
     validate_remote_path(remote_path)?;
-    client.download_file(
-        &format!(
-            "/servers/{}/host/files?download={}",
-            encode_segment(server_id),
-            encode_query(remote_path)
-        ),
-        local_path,
-        overwrite,
-    ).await
+    client
+        .download_file(
+            &format!(
+                "/servers/{}/host/files?download={}",
+                encode_segment(server_id),
+                encode_query(remote_path)
+            ),
+            local_path,
+            overwrite,
+        )
+        .await
 }
 
 pub async fn create_file(
@@ -89,10 +98,12 @@ pub async fn create_file(
 ) -> Result<Value> {
     validate_remote_path(directory)?;
     validate_name(name)?;
-    client.post(&format!(
-        "/servers/{}/host/files/file",
-        encode_segment(server_id)
-    ), json!({ "path": directory, "name": name })).await
+    client
+        .post(
+            &format!("/servers/{}/host/files/file", encode_segment(server_id)),
+            json!({ "path": directory, "name": name }),
+        )
+        .await
 }
 
 pub async fn create_folder(
@@ -103,10 +114,12 @@ pub async fn create_folder(
 ) -> Result<Value> {
     validate_remote_path(directory)?;
     validate_name(name)?;
-    client.post(&format!(
-        "/servers/{}/host/files/folder",
-        encode_segment(server_id)
-    ), json!({ "path": directory, "name": name })).await
+    client
+        .post(
+            &format!("/servers/{}/host/files/folder", encode_segment(server_id)),
+            json!({ "path": directory, "name": name }),
+        )
+        .await
 }
 
 pub async fn rename(
@@ -117,22 +130,22 @@ pub async fn rename(
 ) -> Result<Value> {
     validate_remote_path(path)?;
     validate_name(new_name)?;
-    client.patch(&format!(
-        "/servers/{}/host/files",
-        encode_segment(server_id)
-    ), json!({ "path": path, "newName": new_name })).await
+    client
+        .patch(
+            &format!("/servers/{}/host/files", encode_segment(server_id)),
+            json!({ "path": path, "newName": new_name }),
+        )
+        .await
 }
 
-pub async fn delete(
-    client: &mut ApiClient,
-    server_id: &str,
-    paths: &[String],
-) -> Result<Value> {
+pub async fn delete(client: &mut ApiClient, server_id: &str, paths: &[String]) -> Result<Value> {
     validate_paths(paths)?;
-    client.delete_with_body(&format!(
-        "/servers/{}/host/files",
-        encode_segment(server_id)
-    ), json!({ "paths": paths })).await
+    client
+        .delete_with_body(
+            &format!("/servers/{}/host/files", encode_segment(server_id)),
+            json!({ "paths": paths }),
+        )
+        .await
 }
 
 pub async fn transfer(
@@ -147,34 +160,35 @@ pub async fn transfer(
     if !matches!(mode, "copy" | "move") {
         bail!("File transfer mode must be copy or move.");
     }
-    client.post(&format!(
-        "/servers/{}/host/files/transfer",
-        encode_segment(server_id)
-    ), json!({ "paths": paths, "destination": destination, "mode": mode })).await
+    client
+        .post(
+            &format!("/servers/{}/host/files/transfer", encode_segment(server_id)),
+            json!({ "paths": paths, "destination": destination, "mode": mode }),
+        )
+        .await
 }
 
-pub async fn duplicate(
-    client: &mut ApiClient,
-    server_id: &str,
-    paths: &[String],
-) -> Result<Value> {
+pub async fn duplicate(client: &mut ApiClient, server_id: &str, paths: &[String]) -> Result<Value> {
     validate_paths(paths)?;
-    client.post(&format!(
-        "/servers/{}/host/files/duplicate",
-        encode_segment(server_id)
-    ), json!({ "paths": paths })).await
+    client
+        .post(
+            &format!(
+                "/servers/{}/host/files/duplicate",
+                encode_segment(server_id)
+            ),
+            json!({ "paths": paths }),
+        )
+        .await
 }
 
-pub async fn restore(
-    client: &mut ApiClient,
-    server_id: &str,
-    paths: &[String],
-) -> Result<Value> {
+pub async fn restore(client: &mut ApiClient, server_id: &str, paths: &[String]) -> Result<Value> {
     validate_paths(paths)?;
-    client.post(&format!(
-        "/servers/{}/host/files/restore",
-        encode_segment(server_id)
-    ), json!({ "paths": paths })).await
+    client
+        .post(
+            &format!("/servers/{}/host/files/restore", encode_segment(server_id)),
+            json!({ "paths": paths }),
+        )
+        .await
 }
 
 fn validate_paths(paths: &[String]) -> Result<()> {
@@ -192,8 +206,16 @@ fn encode_query(value: &str) -> String {
 }
 
 pub fn print_listing(listing: &Value) {
-    let items = listing.get("items").and_then(Value::as_array).cloned().unwrap_or_default();
-    println!("{}  ({})", value_string(listing, "path"), value_string(listing, "root"));
+    let items = listing
+        .get("items")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    println!(
+        "{}  ({})",
+        value_string(listing, "path"),
+        value_string(listing, "root")
+    );
     if items.is_empty() {
         println!("Directory is empty.");
         return;
@@ -203,9 +225,21 @@ pub fn print_listing(listing: &Value) {
     table.set_header(vec!["TYPE", "NAME", "SIZE", "READ", "WRITE", "MODIFIED"]);
     for item in items {
         let kind = value_string(&item, "type");
-        let size = item.get("size").and_then(Value::as_u64)
-            .map(format_bytes).unwrap_or_else(|| if kind == "folder" { "—".into() } else { "unknown".into() });
-        let modified = item.get("modifiedAt").map(Value::to_string).unwrap_or_else(|| "—".into());
+        let size = item
+            .get("size")
+            .and_then(Value::as_u64)
+            .map(format_bytes)
+            .unwrap_or_else(|| {
+                if kind == "folder" {
+                    "—".into()
+                } else {
+                    "unknown".into()
+                }
+            });
+        let modified = item
+            .get("modifiedAt")
+            .map(Value::to_string)
+            .unwrap_or_else(|| "—".into());
         table.add_row(vec![
             if kind == "folder" { "DIR" } else { "FILE" }.to_owned(),
             value_string(&item, "name"),
@@ -226,7 +260,11 @@ fn format_bytes(bytes: u64) -> String {
         value /= 1024.0;
         unit += 1;
     }
-    if unit == 0 { format!("{bytes} B") } else { format!("{value:.1} {}", UNITS[unit]) }
+    if unit == 0 {
+        format!("{bytes} B")
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
+    }
 }
 
 #[cfg(test)]
@@ -254,6 +292,9 @@ mod tests {
 
     #[test]
     fn query_encoding_keeps_paths_inside_one_parameter() {
-        assert_eq!(encode_query("var/log/nginx access.log"), "var%2Flog%2Fnginx%20access%2Elog");
+        assert_eq!(
+            encode_query("var/log/nginx access.log"),
+            "var%2Flog%2Fnginx%20access%2Elog"
+        );
     }
 }
